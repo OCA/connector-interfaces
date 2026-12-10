@@ -119,18 +119,22 @@ def to_json(value, raise_if_not_valid=True):
             SyntaxError,
             MemoryError,
             RecursionError,
-        ) as err:
-            return _invalid_json(value, raise_if_not_valid, err=err)
+        ):
+            return _invalid_json(raise_if_not_valid)
         if isinstance(res, dict | list):
             return res
-        return _invalid_json(value, raise_if_not_valid)
+        return _invalid_json(raise_if_not_valid)
 
 
-def _invalid_json(value, raise_if_not_valid, err=None):
-    """Raise an error or log a warning and return an empty dict."""
+def _invalid_json(raise_if_not_valid):
+    """Raise an error or log a warning and return an empty dict.
+
+    The value is never included in the message, nor chained to the error,
+    as it might contain sensitive data.
+    """
     if raise_if_not_valid:
-        raise ValueError(f"Cannot decode JSON value: {value}") from err
-    logger.warning("Cannot decode JSON value: %s", value)
+        raise ValueError("Cannot decode JSON value") from None
+    logger.warning("Cannot decode JSON value")
     return {}
 
 

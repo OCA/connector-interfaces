@@ -1,8 +1,6 @@
 # Copyright 2026 Camptocamp SA
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
-import re
-
 from odoo_test_helper import FakeModelLoader
 
 from odoo.tools import DotDict, mute_logger
@@ -37,6 +35,14 @@ class TestDynamicMapperJson(TestImporterBase):
             )
             return importer._get_mapper()
 
+    def _assert_invalid_json(self, value):
+        """Decoding fails without exposing the value."""
+        with self.assertRaises(ValueError) as cm:
+            to_json(value)
+        self.assertEqual(str(cm.exception), "Cannot decode JSON value")
+        self.assertIsNone(cm.exception.__cause__)
+        self.assertTrue(cm.exception.__suppress_context__)
+
     def test_to_json(self):
         """Serialized JSON and python literals are decoded."""
         self.assertEqual(to_json('{"12": 100.0}'), {"12": 100.0})
@@ -48,30 +54,23 @@ class TestDynamicMapperJson(TestImporterBase):
 
     def test_to_json_not_valid(self):
         """Invalid values raise unless `raise_if_not_valid` is disabled."""
-        with self.assertRaisesRegex(
-            ValueError, "Cannot decode JSON value: not-a-json-payload"
-        ):
-            to_json("not-a-json-payload")
+        self._assert_invalid_json("not-a-json-payload")
         with self.assertLogs("[importer]", level="WARNING") as logs:
             res = to_json("not-a-json-payload", raise_if_not_valid=False)
         self.assertEqual(res, {})
         self.assertEqual(
             logs.output,
-            ["WARNING:[importer]:Cannot decode JSON value: not-a-json-payload"],
+            ["WARNING:[importer]:Cannot decode JSON value"],
         )
 
     def test_to_json_not_valid_literal(self):
         """Python literals other than dict and list are invalid."""
         for value in ("{1, 2}", "(1, 2)", "b'abc'"):
-            with self.assertRaisesRegex(
-                ValueError, f"Cannot decode JSON value: {re.escape(value)}"
-            ):
-                to_json(value)
+            self._assert_invalid_json(value)
 
     def test_to_json_not_valid_nesting(self):
         """Too deeply nested values are invalid."""
-        with self.assertRaisesRegex(ValueError, r"Cannot decode JSON value: \[\[\["):
-            to_json("[" * 100000)
+        self._assert_invalid_json("[" * 100000)
 
     def test_dynamic_mapper_json(self):
         """JSON fields are converted from their serialized value."""
@@ -92,9 +91,7 @@ class TestDynamicMapperJson(TestImporterBase):
         """Invalid JSON values raise an error by default."""
         mapper = self._get_dynamic_mapper()
         rec = {"json_value": "not-a-json-payload"}
-        with self.assertRaisesRegex(
-            ValueError, "Cannot decode JSON value: not-a-json-payload"
-        ):
+        with self.assertRaisesRegex(ValueError, "^Cannot decode JSON value$"):
             mapper.dynamic_fields(rec)
 
     @mute_logger("[importer]")
