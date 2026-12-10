@@ -123,8 +123,13 @@ class TestRecordset(common.TransactionCase):
         with (
             mock.patch.object(recordset_cls, "import_recordset") as mocked,
             mock.patch.object(recordset_cls, "with_delay") as mocked_delay,
+            self.assertLogs("[importer]", level="WARNING") as logs,
         ):
             self.recordset.run_import()
+        self.assertEqual(
+            logs.output,
+            ["WARNING:[importer]:### DEBUG MODE ACTIVE: WILL NOT USE QUEUE ###"],
+        )
         mocked.assert_called_once()
         mocked_delay.assert_not_called()
         self.assertFalse(self.recordset.job_id)
