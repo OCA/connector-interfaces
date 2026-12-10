@@ -319,10 +319,11 @@ class ImportRecordset(models.Model):
 
     def run_import(self):
         """queue a job for creating records (import.record items)"""
-        job_method = self.with_delay().import_recordset
         if self.debug_mode():
             logger.warning("### DEBUG MODE ACTIVE: WILL NOT USE QUEUE ###")
             job_method = self.import_recordset
+        else:
+            job_method = self.with_delay().import_recordset
 
         for item in self:
             result = job_method()
