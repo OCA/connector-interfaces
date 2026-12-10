@@ -2,6 +2,8 @@
 # Copyright 2018 Camptocamp SA
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
+from unittest import mock
+
 from markupsafe import Markup
 
 import odoo.tests.common as common
@@ -113,3 +115,21 @@ class TestRecordset(common.TransactionCase):
         models = self.recordset.server_action_importable_model_ids.mapped("model")
         for model in expected + ("import.recordset",):
             self.assertIn(model, models)
+
+    def test_run_import_debug_mode_no_job(self):
+        """In debug mode, the import runs straight and no job is prepared."""
+        self.bknd.debug_mode = True
+        recordset_cls = type(self.recordset)
+        with (
+            mock.patch.object(recordset_cls, "import_recordset") as mocked,
+            mock.patch.object(recordset_cls, "with_delay") as mocked_delay,
+            self.assertLogs("[importer]", level="WARNING") as logs,
+        ):
+            self.recordset.run_import()
+        self.assertEqual(
+            logs.output,
+            ["WARNING:[importer]:### DEBUG MODE ACTIVE: WILL NOT USE QUEUE ###"],
+        )
+        mocked.assert_called_once()
+        mocked_delay.assert_not_called()
+        self.assertFalse(self.recordset.job_id)
