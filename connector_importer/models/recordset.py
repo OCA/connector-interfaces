@@ -62,6 +62,7 @@ class ImportRecordset(models.Model):
         default=True,
     )
     name = fields.Char(compute="_compute_name")
+    description = fields.Text()
     create_date = fields.Datetime()
     record_ids = fields.One2many("import.record", "recordset_id", string="Records")
     # store info about imports report

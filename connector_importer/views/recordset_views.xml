@@ -9,6 +9,7 @@
                 <group col="4" name="main">
                     <group colspan="2" name="base" string="Base configuration">
                         <field name="name" readonly="1" />
+                        <field name="description" />
                         <field
                             name="backend_id"
                             options="{'no_create': True}"
